@@ -10,6 +10,6 @@ preferred_target = "wasm-gc"
 
 repository = "https://github.com/Amarantosy1/moongeoparquet"
 
-description = "Pure MoonBit cloud-native GeoParquet 1.1/2.0 reader, writer, validator, and OGC CQL2 spatial query engine."
+description = "Budget-bounded spatial query planner and verifiable byte-range engine for Cloud-Native GeoParquet 1.1 and 2.0."
 
-keywords = [ "gis", "geoparquet", "parquet", "cql2", "geospatial", "wasm" ]
+keywords = [ "gis", "geoparquet", "parquet", "spatial", "range", "wasm" ]
