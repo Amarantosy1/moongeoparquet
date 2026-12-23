@@ -1,88 +1,58 @@
-# MoonGeoParquet 分阶段开发规划（4 周交付路线）
+# MoonGeoParquet 四周端到端开发规划
 
-本规划面向单人/小队 4 周高密度交付节奏设计，采用**「先建验证闭环、再逐层填实内核、每阶段可独立验收」**的增量开发策略，所有阶段严格维护连续、原子化的 Git 提交记录。
+本规划以 **「第 1 周即打通真实端到端链路 + 浏览器 Wasm-GC 可行性验证」** 为最高优先级，严格控制范围，复用 MoonBit 已有 Apache-2.0 生态包，避免后期集成风险。
 
 ---
 
-## 阶段总览
+## 阶段总览与验收门禁
 
-| 阶段 | 周期 | 核心目标 | 里程碑交付物 | 验收门禁 |
+| 阶段 | 周期 | 核心目标 | 验收命令 / 可运行产物 | 风险收缩策略 |
 | :--- | :--- | :--- | :--- | :--- |
-| **M0** | Day 1–2 | 工程底座与 Sans-IO 基础原语 | `bbox`、`metadata`、`range` 包 + CI 矩阵 | 三端（`native`/`js`/`wasm-gc`）`check` & `test` 全绿 |
-| **M1** | Week 1 | Parquet Footer 解码 + GeoParquet 1.1/2.0 校验器 | `src/thrift` + `src/metadata` JSON/Schema 校验 + CLI `inspect`/`validate` | 对拍 `opengeospatial/geoparquet` 样例与 `gpq validate` 结果一致 |
-| **M2** | Week 2 | 数据页解码 + WKB/GeoArrow + 行组空间剪枝 | `src/parquet` + `src/wkb` + Range 剪枝执行链路 | 100+ 真实/合成 GeoParquet 1.1 & 2.0 文件逐要素对拍 `GeoPandas` 零误差 |
-| **M3** | Week 3 | OGC CQL2 1.0 查询引擎 + GeoParquet Writer | `src/cql2` + `src/writer` + CLI `query`/`convert` | `query` 结果与 `DuckDB Spatial` 对拍一致；写出文件通过 `gpq validate` |
-| **M4** | Week 4 | 浏览器 Wasm-GC Playground + 基准评测 + 发布 | 零后端网页预览器 + 性能/体积报告 + `mooncakes.io` v0.1.0 | 在线 Demo 可交互体验；500+ 测试全绿；发布公开文档 |
+| **M1** | **Week 1** | 重构底座 + 打通首条真实 E2E 链路 + 浏览器 Wasm-GC 早期验证 | `moon fmt --check && moon test --target native/js/wasm-gc`<br>真实 Parquet 文件：Footer 探测 → 保守剪枝 → 预算规划 → `AuditedRangeReader` 读取与对账；Wasm-GC 最小浏览器页可运行 | 若外部压缩/WKB 包在 MoonBit 1.0 RC1 出现局部编译不兼容，先跑通 Uncompressed/Snappy 与最小 WKB 子集，确保 E2E 与 Wasm-GC 第 1 周必通 |
+| **M2** | **Week 2** | 接入 ZSTD/Snappy/Deflate + WKB 精确过滤 + DuckDB/PyArrow 差分测试 | `python3 validation/diff_oracle.py`（对照 DuckDB Spatial / Shapely 验证 1.1 & 2.0 零漏检）；覆盖反经线、投影 CRS、缺失统计、超预算拒止回归 | 冷门 Parquet 物理类型与嵌套列表列显式返回 `Unsupported`，优先保障几何列、`bbox` 结构体列与常见标量列 |
+| **M3** | **Week 3** | HTTP 协议边界对抗测试 + 真实数据集 4 基线基准评测 | `python3 validation/test_http_edge_cases.py`（206/200/416/ETag/截断/超预算熔断）<br>`python3 validation/run_benchmarks.py`（4 基线对比报告，区分实测与模拟） | 若公网 `source.coop` 在 CI 中抖动，CI 使用可控限速本地 HTTP Server + 真实裁剪样本，大文件全量基准附可复现本地脚本与原始日志 |
+| **M4** | **Week 4** | Wasm-GC 查询计划与 HTTP 对账实验室 + 文档收口与 `mooncakes.io` 发布 | GitHub Pages 交互式工作台（行组剪枝可视化 + 4 策略字节轨道对比 + 实时 Range 对账）；发布 `mooncakes.io` 核心包 | 保持 UI 轻量聚焦于「计划与字节账单对比」，不引入重型 3D 地图框架；完整 CQL2 与 Writer 留作后续版本 |
 
 ---
 
-## 分周详细任务拆解
+## 分周任务明细
 
-### M0：仓库初始化与 Sans-IO 原语（已完成基础骨架）
-- [x] 建立 Apache-2.0 许可、`.gitignore`、`THIRD_PARTY.md` 与分层架构文档。
-- [x] 实现 `src/bbox`：NaN 安全的 2D/3D `BBox`、相交/包含/合并运算、经度跨日期变更线（antimeridian）检测与 Row-Group 剪枝判定。
-- [x] 实现 `src/metadata`：GeoParquet 1.1.0 `geo` 元数据结构（`version` / `primary_column` / `columns` / `encoding` / `geometry_types` / `edges` / `orientation` / `covering.bbox`）与 GeoParquet 2.0 原生 `GEOMETRY`/`GEOGRAPHY` 逻辑类型模型及校验诊断码。
-- [x] 实现 `src/range`：无 I/O 的 HTTP `Range` 字节区间规划器（Footer 探测区间、多列 chunk 区间合并、Gap 阈值与最大单请求字节限制）。
-- [x] 配置 `.github/workflows/ci.yml` 三后端自动检查流水线。
+### M1（Week 1）：仓库重构 + 端到端垂直切片 + Wasm-GC 早期验证
+1. **底座缺陷修复（重构现有 3 包）**
+   - `src/bbox`：引入 `CrsClass`、4/6/8 元素 `Envelope`、`SpatialStatsSource`、`PruneDecision`，修复投影 CRS 反经线误判与 1.1 `covering.bbox` 反经线不安全剪枝。
+   - `src/metadata`：实现真实 `geo` JSON 解析、`covering.bbox` 严格路径/结构核验、4 级诊断分类（`SpecViolation` / `PerfAdvice` / `Unsupported` / `Indeterminate`）。
+   - `src/range`：修复重叠重复读、单段超限、`file_size` 越界与 `Int64` 溢出、$O(n \log n)$ 归并排序；实现网络成本模型、排序间隔贪心与有界 1D DP 预算优化器。
+2. **M1 核心链路新增模块**
+   - `src/io`：`ByteRangeReader`、`MemoryRangeReader`、`AuditedRangeReader`、`ExecutionReceipt`。
+   - `src/footer`：Tail-Only `PAR1` + Thrift Compact 解码器（`FileMetaData`、`SchemaElement`、`LogicalType` 17/18、`ColumnMetaData` 17 `GeospatialStatistics`、`key_value_metadata`、嵌套 `bbox.*` 统计）。
+   - `src/planner`：串联上述模块输出机器可读 JSON `QueryPlan` 并执行对账。
+3. **浏览器 Wasm-GC 早期验证**
+   - 构建最小 Wasm-GC 导出入口与前端 `fetch(..., { headers: { Range } })` 胶水，确认 MoonBit 1.0 RC1 `wasm-gc` 在浏览器中可真实读取 Footer 并输出 `QueryPlan`。
 
-### M1（第 1 周）：Parquet Thrift Footer 与规范校验器
-1. **`src/thrift`（Thrift Compact Protocol 解码器）**
-   - 实现 Varint / ZigZag、Field delta header、Struct/List/Map/Binary/Double/I32/I64 解码与嵌套深度限制。
-   - 解码 Parquet `FileMetaData`、`SchemaElement`、`LogicalType`（含 Parquet 2.11+ `GeometryType` / `GeographyType`）、`RowGroup`、`ColumnChunk`、`Statistics` 与 `GeospatialStatistics`。
-2. **`src/metadata`（JSON 解析与 1.1/2.0 双轨合规检查）**
-   - 解析 `key_value_metadata["geo"]` JSON 字符串，实现规范规则校验（必填字段、合法 `encoding`、合法 `geometry_types`、合法 `bbox` 长度 4/6、`covering.bbox` 对应 Schema 列存在性与数值类型核验、1.1 与 2.0 元数据冲突检测）。
-3. **CLI v0.1（`cmd/moongeoparquet`）**
-   - `inspect <file>`：输出文件版本（1.0/1.1/2.0）、坐标系摘要、Row-Group 数量、几何列编码、每行组 BBox 与字节分布。
-   - `validate <file>`：输出机器可读 JSON 与人类可读错误定位报告。
-4. **M1 黄金验证**
-   - 拉取 `opengeospatial/geoparquet/examples` 与 PyArrow 生成的正/反例文件，对比 `gpq validate` 校验结论。
+### M2（Week 2）：生态复用解码与差分正确性验证
+1. 集成测试并复用 `gaato/snappy`、`gaato/zstd`、`gaato/deflate` 与 `ggbond44439/moon_geocodec`（验证 MoonBit 1.0 RC1 三端兼容与许可证归属）。
+2. 实现 `src/decode`：仅对 `BytePlan` 取回的离散字节区间执行列投影与 DataPage v1/v2 解码，并做几何精确相交过滤。
+3. 建立 `validation/diff_oracle.py`：使用 PyArrow / GeoPandas / `geoparquet-io` 生成 GeoParquet 1.1（`covering.bbox`）与 2.0（原生 `GEOMETRY`/`GEOGRAPHY`）对照文件（空间排序 vs 随机排序），与 DuckDB Spatial 全扫描结果逐条对拍。
 
-### M2（第 2 周）：数据页解码、WKB/GeoArrow 与空间剪枝
-1. **`src/parquet`（列页解码引擎）**
-   - 支持 `DataPage`（v1）与 `DataPageV2`、Definition/Repetition Levels（RLE/Bit-Packed Hybrid）、`PLAIN` 与 `RLE_DICTIONARY` 编码。
-   - 压缩编解码：纯 MoonBit 实现 `UNCOMPRESSED`、Snappy 块解压、Gzip/Deflate 解压（零 C 依赖，显式解压后上限防压缩炸弹）。
-2. **`src/wkb`（几何编解码与 GeoJSON/WKT 输出）**
-   - 支持 ISO/OGC WKB（2D/Z/M/ZM，小端/大端）与 EWKB SRID 解析，覆盖 `Point`、`LineString`、`Polygon`、`Multi*`、`GeometryCollection`。
-   - 支持 GeoParquet 1.1 原生几何编码（`point`、`linestring`、`polygon`）读取。
-   - 输出标准 RFC 7946 GeoJSON 与 WKT 字符串。
-3. **空间剪枝与 Range 闭环**
-   - 将 `metadata` 解析出的每行组 `GeospatialStatistics.bbox` 或 `covering.bbox` 统计接入 `bbox::prune_row_groups` 与 `range::plan_column_reads`。
-   - 产出**行组跳过率**与**字节节省率**统计指标。
+### M3（Week 3）：HTTP 异常对抗与 4 基线基准评测
+1. 本地可控 HTTP Server 测试套件：覆盖 `206 Partial Content`、`Content-Range` 校验、服务端忽略 `Range` 返回 `200 OK` 时超预算立即熔断、`ETag` 变更报错、`416`、截断响应、畸形 Footer 与资源上限。
+2. 4 基线基准实验（基于 `source.coop/cholmes/gpio-test/benchmark`、Overture Maps 裁剪样本与受控对照集）：
+   - Baseline 1：全量扫描
+   - Baseline 2：空间剪枝但不合并 Range
+   - Baseline 3：固定间隔阈值合并（8 KiB / 1 MiB）
+   - Baseline 4：预算约束自适应规划（Greedy / 1D DP）
+   - 记录指标：文件大小、Footer 大小、必要字节、填充字节、实际请求数、实际响应字节、实测耗时、峰值内存、Wasm-GC 体积（raw / gzip）。
 
-### M3（第 3 周）：OGC CQL2 1.0 查询引擎与 GeoParquet Writer
-1. **`src/cql2`（OGC CQL2 1.0 过滤引擎）**
-   - 实现 CQL2-Text 词法/语法解析器与 CQL2-JSON 解析器。
-   - 支持空间谓词：`BBOX`、`S_INTERSECTS`、`S_WITHIN`、`S_CONTAINS`、`S_DISJOINT`（基于鲁棒 2D 射线/线段相交判定）。
-   - 支持属性谓词：`=`、`<>`、`<`、`<=`、`>`、`>=`、`BETWEEN`、`IN`、`IS NULL`、`LIKE` 与 `AND`/`OR`/`NOT`。
-   - **谓词下推优化**：从 AST 自动提取空间保守包围盒与标量区间，在读取数据页前先剪枝 Row-Group。
-2. **`src/writer`（GeoParquet 1.1.0 写出器）**
-   - 支持从 GeoJSON FeatureCollection 或结构化几何流写入合规 Parquet 文件。
-   - 自动计算全局 `bbox` 与每要素 `bbox` 结构体列，并按 GeoParquet 1.1.0 规范写入 `covering.bbox` 与 `geo` 元数据。
-3. **CLI v0.2**
-   - `query <file> --filter "<cql2>" [--bbox ...] [--columns ...] --format geojson|wkt|geoparquet`
-   - `convert <input.geojson> <output.parquet>`
-
-### M4（第 4 周）：验证矩阵、Wasm-GC 浏览器 Playground 与发布
-1. **大规模黄金对拍（Differential Oracle Suite）**
-   - 使用 Python 脚本（`geopandas` + `pyarrow` + `duckdb`）批量生成覆盖 2D/3D、带孔多边形、多行组空间分布、跨日期变更线、NULL 几何、GeoParquet 1.1 与 2.0 原生类型的测试集（100+ 文件，500+ 断言），逐条比对 `moongeoparquet` 输出。
-   - 加入 Fuzz / 畸形字节流测试（截断 Footer、非法 Varint、超大解压声明），确保 0 panic、全量返回带偏移量的结构化错误。
-2. **零后端浏览器 Wasm-GC Playground（GitHub Pages）**
-   - 编译 `moongeoparquet` 为 `wasm-gc` 模块（目标 < 300 KB gzip）。
-   - 支持拖入本地 `.parquet` 或输入支持 CORS/Range 的远程 GeoParquet URL（含内置示例数据集）。
-   - 界面展示：GeoParquet 1.1/2.0 合规体检、Row-Group 剪枝命中可视化（跳过多少字节）、CQL2 过滤框与 Canvas/Leaflet 地图实时渲染。
-3. **基准测试与生态发布**
-   - 输出可复现基准报告：Wasm 产物体积对比、10 万要素过滤耗时、远程 Range 请求节省流量比例。
-   - 完善文档与示例，发布至 `mooncakes.io`。
+### M4（Week 4）：评委演示工作台与生态发布
+1. 上线 Wasm-GC「Query Plan & HTTP Range Inspector」演示页，直观展示行组保留/剪枝理由、4 策略对比、硬预算拒止演示与实时 Range 对账账单。
+2. 完善中英文文档与可复现基准报告，发布核心包至 `mooncakes.io`。
 
 ---
 
 ## Git 分段 Commit 规范
 
-本项目严格遵循 Conventional Commits，并按模块与验证闭环分段提交，确保开发轨迹清晰可追溯：
-
-- `chore:` 构建配置、许可、目录与工具链升级
-- `docs:` 架构文档、规范对齐说明、示例与评测报告
-- `feat(<pkg>):` 单一模块的独立能力增量（每次提交伴随对应 `*_wbtest.mbt` 或 `*_test.mbt`）
-- `test(<pkg>):` 对拍语料、边界回归与畸形输入防护测试
-- `perf(<pkg>):` 经基准测试验证的性能或 Wasm 体积优化
-- `ci:` GitHub Actions 与自动化对拍流水线变更
+- `docs:` 规范说明、架构与实验报告更新
+- `refactor(<pkg>):` 模块接口与规范缺陷修复（每次提交附对应回归测试）
+- `feat(<pkg>):` 单一模块增量能力实现
+- `test(<pkg>):` 差分对拍与异常对抗测试
+- `ci:` GitHub Actions 流水线与验证矩阵更新
