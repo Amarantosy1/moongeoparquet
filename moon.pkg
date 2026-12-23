@@ -1,4 +1,5 @@
 import {
   "Amarantosy1/moongeoparquet/src/bbox",
   "Amarantosy1/moongeoparquet/src/metadata",
+  "Amarantosy1/moongeoparquet/src/range",
 }
