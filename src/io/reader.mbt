@@ -24,7 +24,11 @@ pub fn IoError::to_string(self : IoError) -> String {
       total.to_string() +
       ")"
     RangeIgnoredByServer(code, bytes) =>
-      "RangeIgnoredByServer(" + code.to_string() + ", " + bytes.to_string() + ")"
+      "RangeIgnoredByServer(" +
+      code.to_string() +
+      ", " +
+      bytes.to_string() +
+      ")"
     HttpStatusViolation(code) => "HttpStatusViolation(" + code.to_string() + ")"
     ETagMismatch(a, b) => "ETagMismatch(" + a + ", " + b + ")"
     ContentRangeTotalMismatch(a, b) =>
