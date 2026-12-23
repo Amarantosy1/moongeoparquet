@@ -1,0 +1,29 @@
+# MoonBit build & package artifacts
+_build/
+.mooncakes/
+target/
+
+# Validation caches & generated large corpora
+validation/cache/
+validation/results/
+testdata/generated/
+
+# Browser playground build outputs
+playground/dist/
+node_modules/
+
+# Python / helper caches
+__pycache__/
+*.pyc
+.venv/
+
+# Local scratch, credentials, and OS metadata
+.env
+.env.*
+*.local
+_tmp_*
+scratch/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

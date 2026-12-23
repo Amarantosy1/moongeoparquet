@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.mbt text eol=lf
+*.mbti text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.parquet binary
+*.wkb binary
