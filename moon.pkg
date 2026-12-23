@@ -3,4 +3,5 @@ import {
   "Amarantosy1/moongeoparquet/src/metadata",
   "Amarantosy1/moongeoparquet/src/range",
   "Amarantosy1/moongeoparquet/src/io",
+  "Amarantosy1/moongeoparquet/src/footer",
 }
