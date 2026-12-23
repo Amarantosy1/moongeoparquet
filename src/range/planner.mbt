@@ -26,7 +26,7 @@ pub(all) struct CoalesceOptions {
 ///|
 /// Default cloud-friendly coalescing thresholds (64 KiB gap, 4 MiB max span).
 pub fn CoalesceOptions::default() -> CoalesceOptions {
-  { max_gap_bytes: 65536L, max_range_bytes: 4194304L }
+  { max_gap_bytes: 65536L, max_range_bytes: 4194304L, }
 }
 
 ///|
@@ -61,7 +61,7 @@ pub fn plan_footer_probe(
   } else {
     0L
   }
-  { start, end: file_size }
+  { start, end: file_size, }
 }
 
 ///|
@@ -117,7 +117,7 @@ pub fn coalesce_spans(
     let candidate_end = if next.end > cur.end { next.end } else { cur.end }
     let candidate_len = candidate_end - cur.start
     if gap <= opts.max_gap_bytes && candidate_len <= opts.max_range_bytes {
-      cur = { start: cur.start, end: candidate_end }
+      cur = { start: cur.start, end: candidate_end, }
     } else {
       merged.push(cur)
       cur = next

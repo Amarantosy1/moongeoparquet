@@ -5,7 +5,7 @@ pub suberror BBoxError {
   NonFiniteCoordinate(String)
   InvertedYRange(Double, Double)
   InvertedZRange(Double, Double)
-  InvalidArrayLength(Int)
+  InvalidArrayLength(Int32)
 }
 
 ///|
@@ -52,7 +52,7 @@ pub fn BBox::new_2d(
   if ymin > ymax {
     raise InvertedYRange(ymin, ymax)
   }
-  { xmin, ymin, xmax, ymax, zmin: None, zmax: None }
+  { xmin, ymin, xmax, ymax, zmin: None, zmax: None, }
 }
 
 ///|
@@ -75,7 +75,7 @@ pub fn BBox::new_3d(
   if zmin > zmax {
     raise InvertedZRange(zmin, zmax)
   }
-  { ..base, zmin: Some(zmin), zmax: Some(zmax) }
+  { ..base, zmin: Some(zmin), zmax: Some(zmax), }
 }
 
 ///|
@@ -140,8 +140,8 @@ pub fn BBox::contains_point_2d(self : BBox, x : Double, y : Double) -> Bool {
 pub fn prune_row_groups(
   row_group_bboxes : Array[BBox?],
   query : BBox,
-) -> Array[Int] {
-  let kept : Array[Int] = []
+) -> Array[Int32] {
+  let kept : Array[Int32] = []
   for i = 0; i < row_group_bboxes.length(); i = i + 1 {
     match row_group_bboxes[i] {
       None => kept.push(i)

@@ -12,28 +12,28 @@ test "footer probe clamps small files and formats RFC 9110 header" {
 
 ///|
 test "coalesce_spans merges nearby chunks and splits distant chunks" {
-  let opts : CoalesceOptions = { max_gap_bytes: 100L, max_range_bytes: 2000L }
+  let opts : CoalesceOptions = { max_gap_bytes: 100L, max_range_bytes: 2000L, }
   let input : Array[ByteSpan] = [
-    { start: 1000L, end: 1200L },
-    { start: 100L, end: 300L },
-    { start: 350L, end: 500L },
-    { start: 1250L, end: 1500L },
+    { start: 1000L, end: 1200L, },
+    { start: 100L, end: 300L, },
+    { start: 350L, end: 500L, },
+    { start: 1250L, end: 1500L, },
   ]
   let out = coalesce_spans(input, opts)
   assert_eq(out.length(), 2)
-  assert_eq(out[0], { start: 100L, end: 500L })
-  assert_eq(out[1], { start: 1000L, end: 1500L })
+  assert_eq(out[0], { start: 100L, end: 500L, })
+  assert_eq(out[1], { start: 1000L, end: 1500L, })
 }
 
 ///|
 test "coalesce_spans respects max_range_bytes cap" {
-  let opts : CoalesceOptions = { max_gap_bytes: 100L, max_range_bytes: 500L }
+  let opts : CoalesceOptions = { max_gap_bytes: 100L, max_range_bytes: 500L, }
   let input : Array[ByteSpan] = [
-    { start: 0L, end: 300L },
-    { start: 310L, end: 600L },
+    { start: 0L, end: 300L, },
+    { start: 310L, end: 600L, },
   ]
   let out = coalesce_spans(input, opts)
   assert_eq(out.length(), 2)
-  assert_eq(out[0], { start: 0L, end: 300L })
-  assert_eq(out[1], { start: 310L, end: 600L })
+  assert_eq(out[0], { start: 0L, end: 300L, })
+  assert_eq(out[1], { start: 310L, end: 600L, })
 }
