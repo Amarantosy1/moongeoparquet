@@ -1,4 +1,12 @@
 ///|
+/// Errors raised while parsing GeoParquet `geo` footer JSON metadata.
+#derive(Debug, Eq)
+pub suberror GeoMetadataError {
+  InvalidJson(String)
+  InvalidStructure(String)
+}
+
+///|
 /// Supported GeoParquet specification versions.
 #derive(Debug, Eq)
 pub(all) enum SpecVersion {
@@ -21,6 +29,7 @@ pub(all) enum GeometryEncoding {
   MultiPolygon
   ParquetNativeGeometry
   ParquetNativeGeography
+  UnknownEncoding(String)
 }
 
 ///|
@@ -29,6 +38,7 @@ pub(all) enum GeometryEncoding {
 pub(all) enum Edges {
   Planar
   Spherical
+  UnknownEdges(String)
 }
 
 ///|
@@ -36,6 +46,7 @@ pub(all) enum Edges {
 #derive(Debug, Eq)
 pub(all) enum Orientation {
   Counterclockwise
+  UnknownOrientation(String)
 }
 
 ///|
@@ -57,6 +68,7 @@ pub(all) struct ColumnMetadata {
   name : String
   encoding : GeometryEncoding
   geometry_types : Array[String]
+  crs : @bbox.CrsClass
   edges : Edges
   orientation : Orientation?
   bbox : @bbox.BBox?
@@ -73,21 +85,29 @@ pub(all) struct GeoParquetMetadata {
   version : SpecVersion
   primary_column : String
   columns : Array[ColumnMetadata]
+  schema_verified : Bool
 }
 
 ///|
-/// Structured compliance finding emitted by the validator.
+/// Four-tier diagnostic classification preventing conflation of spec errors,
+/// performance advice, unsupported features, and indeterminate checks.
 #derive(Debug, Eq)
-pub(all) enum Severity {
-  Error
-  Warning
+pub(all) enum DiagnosticKind {
+  /// Violates an explicit MUST / MUST NOT requirement in GeoParquet or Parquet.
+  SpecViolation
+  /// Valid file, but missing recommended cloud-native optimization (e.g. bbox stats).
+  PerfAdvice
+  /// Valid spec feature not supported by this engine version.
+  Unsupported
+  /// Cannot be verified without additional context (e.g. Parquet physical schema or data pages).
+  Indeterminate
 }
 
 ///|
 /// Individual diagnostic entry with a stable rule code.
 #derive(Debug, Eq)
 pub(all) struct Diagnostic {
-  severity : Severity
+  kind : DiagnosticKind
   code : String
   column : String?
   message : String
