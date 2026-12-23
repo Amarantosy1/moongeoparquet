@@ -1,0 +1,9 @@
+import {
+  "Amarantosy1/moongeoparquet/src/bbox",
+  "Amarantosy1/moongeoparquet/src/footer",
+  "Amarantosy1/moongeoparquet/src/io",
+  "Amarantosy1/moongeoparquet/src/metadata",
+  "Amarantosy1/moongeoparquet/src/range",
+  "moonbitlang/core/builtin",
+  "moonbitlang/core/json",
+}
