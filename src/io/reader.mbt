@@ -13,6 +13,31 @@ pub suberror IoError {
 }
 
 ///|
+pub fn IoError::to_string(self : IoError) -> String {
+  match self {
+    OutOfBounds(s, e, total) =>
+      "OutOfBounds(" +
+      s.to_string() +
+      ", " +
+      e.to_string() +
+      ", " +
+      total.to_string() +
+      ")"
+    RangeIgnoredByServer(code, bytes) =>
+      "RangeIgnoredByServer(" + code.to_string() + ", " + bytes.to_string() + ")"
+    HttpStatusViolation(code) => "HttpStatusViolation(" + code.to_string() + ")"
+    ETagMismatch(a, b) => "ETagMismatch(" + a + ", " + b + ")"
+    ContentRangeTotalMismatch(a, b) =>
+      "ContentRangeTotalMismatch(" + a.to_string() + ", " + b.to_string() + ")"
+    ResponseLengthMismatch(exp, got) =>
+      "ResponseLengthMismatch(" + exp.to_string() + ", " + got.to_string() + ")"
+    RuntimeBudgetExceeded(got, cap) =>
+      "RuntimeBudgetExceeded(" + got.to_string() + ", " + cap.to_string() + ")"
+    BackendError(msg) => "BackendError(" + msg + ")"
+  }
+}
+
+///|
 /// Response returned for a single byte-range fetch.
 #derive(Debug, Eq)
 pub(all) struct RangeResponse {
@@ -220,7 +245,7 @@ pub fn[R : ByteRangeReader] AuditedRangeReader::fetch(
         Some(total) => span.start == 0L && span.end == total
         None => false
       }
-      if not(full_file_ok) {
+      if !full_file_ok {
         self.protocol_violations.push(
           "server ignored Range header and returned HTTP 200 (" +
           got_len.to_string() +

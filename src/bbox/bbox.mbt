@@ -67,8 +67,31 @@ pub(all) enum PruneDecision {
 }
 
 ///|
+/// Human-readable description of a bounding-box validation error.
+pub fn BBoxError::to_string(self : BBoxError) -> String {
+  match self {
+    NonFiniteCoordinate(axis) => "NonFiniteCoordinate(" + axis + ")"
+    InvertedXRangeInNonGeographicCrs(xmin, xmax) =>
+      "InvertedXRangeInNonGeographicCrs(" +
+      xmin.to_string() +
+      ", " +
+      xmax.to_string() +
+      ")"
+    InvertedYRange(ymin, ymax) =>
+      "InvertedYRange(" + ymin.to_string() + ", " + ymax.to_string() + ")"
+    InvertedZRange(zmin, zmax) =>
+      "InvertedZRange(" + zmin.to_string() + ", " + zmax.to_string() + ")"
+    InvertedMRange(mmin, mmax) =>
+      "InvertedMRange(" + mmin.to_string() + ", " + mmax.to_string() + ")"
+    GeographicBoundsOutOfRange(axis, v) =>
+      "GeographicBoundsOutOfRange(" + axis + ", " + v.to_string() + ")"
+    InvalidArrayLength(n) => "InvalidArrayLength(" + n.to_string() + ")"
+  }
+}
+
+///|
 fn is_finite(v : Double) -> Bool {
-  not(v.is_nan()) && not(v.is_inf())
+  !v.is_nan() && !v.is_inf()
 }
 
 ///|
@@ -79,16 +102,16 @@ fn validate_xy_for_crs(
   xmax : Double,
   ymax : Double,
 ) -> Unit raise BBoxError {
-  if not(is_finite(xmin)) {
+  if !is_finite(xmin) {
     raise NonFiniteCoordinate("xmin")
   }
-  if not(is_finite(ymin)) {
+  if !is_finite(ymin) {
     raise NonFiniteCoordinate("ymin")
   }
-  if not(is_finite(xmax)) {
+  if !is_finite(xmax) {
     raise NonFiniteCoordinate("xmax")
   }
-  if not(is_finite(ymax)) {
+  if !is_finite(ymax) {
     raise NonFiniteCoordinate("ymax")
   }
   if ymin > ymax {
@@ -162,10 +185,10 @@ pub fn BBox::new_3d_in_crs(
   zmax : Double,
 ) -> BBox raise BBoxError {
   let base = BBox::new_2d_in_crs(crs, xmin, ymin, xmax, ymax)
-  if not(is_finite(zmin)) {
+  if !is_finite(zmin) {
     raise NonFiniteCoordinate("zmin")
   }
-  if not(is_finite(zmax)) {
+  if !is_finite(zmax) {
     raise NonFiniteCoordinate("zmax")
   }
   if zmin > zmax {
@@ -188,10 +211,10 @@ pub fn BBox::new_4d_in_crs(
   mmax : Double,
 ) -> BBox raise BBoxError {
   let base = BBox::new_3d_in_crs(crs, xmin, ymin, zmin, xmax, ymax, zmax)
-  if not(is_finite(mmin)) {
+  if !is_finite(mmin) {
     raise NonFiniteCoordinate("mmin")
   }
-  if not(is_finite(mmax)) {
+  if !is_finite(mmax) {
     raise NonFiniteCoordinate("mmax")
   }
   if mmin > mmax {
@@ -262,7 +285,7 @@ pub fn BBox::intersects_2d_checked(self : BBox, other : BBox) -> Bool? {
     return Some(false)
   }
   let hit = match (self.crosses_antimeridian(), other.crosses_antimeridian()) {
-    (false, false) => not(self.xmax < other.xmin || other.xmax < self.xmin)
+    (false, false) => !(self.xmax < other.xmin || other.xmax < self.xmin)
     (true, true) => true
     (true, false) => other.xmax >= self.xmin || other.xmin <= self.xmax
     (false, true) => self.xmax >= other.xmin || self.xmin <= other.xmax
@@ -273,7 +296,7 @@ pub fn BBox::intersects_2d_checked(self : BBox, other : BBox) -> Bool? {
 ///|
 /// Check whether a 2D point `(x, y)` lies within or on the boundary of this box.
 pub fn BBox::contains_point_2d(self : BBox, x : Double, y : Double) -> Bool {
-  if not(is_finite(x)) || not(is_finite(y)) {
+  if !is_finite(x) || !is_finite(y) {
     return false
   }
   if y < self.ymin || y > self.ymax {

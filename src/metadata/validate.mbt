@@ -221,7 +221,7 @@ pub fn validate(meta : GeoParquetMetadata) -> Array[Diagnostic] {
 
     for j = 0; j < col.geometry_types.length(); j = j + 1 {
       let gt = col.geometry_types[j]
-      if not(is_valid_geometry_type_name(gt)) {
+      if !is_valid_geometry_type_name(gt) {
         diagnostics.push({
           kind: SpecViolation,
           code: "GPQ-E004",
@@ -243,7 +243,7 @@ pub fn validate(meta : GeoParquetMetadata) -> Array[Diagnostic] {
 
     match meta.version {
       V2_0_0 =>
-        if not(col.has_native_parquet_type) {
+        if !col.has_native_parquet_type {
           if meta.schema_verified {
             diagnostics.push({
               kind: SpecViolation,
@@ -319,7 +319,7 @@ pub fn validate(meta : GeoParquetMetadata) -> Array[Diagnostic] {
           }
           (None, None) => ()
         }
-        if not(meta.schema_verified) {
+        if !meta.schema_verified {
           diagnostics.push({
             kind: Indeterminate,
             code: "GPQ-I002",
@@ -329,7 +329,7 @@ pub fn validate(meta : GeoParquetMetadata) -> Array[Diagnostic] {
         }
       }
       None =>
-        if not(col.has_geospatial_stats) {
+        if !col.has_geospatial_stats {
           diagnostics.push({
             kind: PerfAdvice,
             code: "GPQ-P002",
@@ -340,7 +340,7 @@ pub fn validate(meta : GeoParquetMetadata) -> Array[Diagnostic] {
     }
   }
 
-  if not(primary_found) && meta.primary_column.length() > 0 {
+  if !primary_found && meta.primary_column.length() > 0 {
     diagnostics.push({
       kind: SpecViolation,
       code: "GPQ-E003",

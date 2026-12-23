@@ -98,7 +98,7 @@ pub fn plan_spatial_query(
       has_geom = true
     }
   }
-  if not(has_geom) {
+  if !has_geom {
     effective_cols.push(request.geometry_column)
   }
 

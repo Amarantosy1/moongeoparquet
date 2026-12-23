@@ -7,6 +7,14 @@ pub suberror GeoMetadataError {
 }
 
 ///|
+pub fn GeoMetadataError::to_string(self : GeoMetadataError) -> String {
+  match self {
+    InvalidJson(msg) => "InvalidJson(" + msg + ")"
+    InvalidStructure(msg) => "InvalidStructure(" + msg + ")"
+  }
+}
+
+///|
 /// Supported GeoParquet specification versions.
 #derive(Debug, Eq)
 pub(all) enum SpecVersion {

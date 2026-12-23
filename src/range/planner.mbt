@@ -18,6 +18,35 @@ pub suberror RangePlanError {
 }
 
 ///|
+pub fn RangePlanError::to_string(self : RangePlanError) -> String {
+  match self {
+    InvalidFileSize(sz) => "InvalidFileSize(" + sz.to_string() + ")"
+    InvalidSpan(s, e) =>
+      "InvalidSpan(" + s.to_string() + ", " + e.to_string() + ")"
+    SpanOutOfBounds(s, e, sz) =>
+      "SpanOutOfBounds(" +
+      s.to_string() +
+      ", " +
+      e.to_string() +
+      ", " +
+      sz.to_string() +
+      ")"
+    SingleSpanExceedsLimit(l, lim) =>
+      "SingleSpanExceedsLimit(" + l.to_string() + ", " + lim.to_string() + ")"
+    InvalidLimit(msg) => "InvalidLimit(" + msg + ")"
+    IntegerOverflow(ctx) => "IntegerOverflow(" + ctx + ")"
+    BudgetUnsatisfiable(req, cap, msg) =>
+      "BudgetUnsatisfiable(" +
+      req.to_string() +
+      ", " +
+      cap.to_string() +
+      ", " +
+      msg +
+      ")"
+  }
+}
+
+///|
 /// Half-open byte span `[start, end)` within a Parquet object.
 #derive(Debug, Eq)
 pub(all) struct ByteSpan {
@@ -226,7 +255,7 @@ pub fn normalize_required_spans(
     let length = s.len()
     if length <= max_range_bytes {
       normalized.push(s)
-    } else if not(allow_split_oversized) {
+    } else if !allow_split_oversized {
       raise SingleSpanExceedsLimit(length, max_range_bytes)
     } else {
       let mut pos = s.start
@@ -397,7 +426,6 @@ fn solve_dp_exact(
 }
 
 ///|
-#derive(Debug, Eq)
 priv struct GapEntry {
   index : Int32
   gap : Int64
@@ -490,7 +518,7 @@ fn solve_greedy_budget(
   for i = 0; i < sorted_gaps.length(); i = i + 1 {
     let g = sorted_gaps[i]
     let must_merge = min_req_target > 0 && req_count > min_req_target
-    if not(must_merge) && g.gap >= break_even_gap {
+    if !must_merge && g.gap >= break_even_gap {
       break
     }
     if g.gap > padding_budget - used_padding {

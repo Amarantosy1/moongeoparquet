@@ -518,7 +518,7 @@ pub fn[R : @io.ByteRangeReader] read_footer_via_reader(
     let prefix_bytes = audited.fetch(missing_span) catch {
       err => raise IoFailure(err.to_string())
     }
-    let buf = @buffer.new(size_hint=footer_len_i32)
+    let buf = @buffer.Buffer(capacity=footer_len_i32)
     buf.write_bytesview(prefix_bytes[:])
     buf.write_bytesview(tail_bytes[0:tail_len - 8])
     buf.to_bytes()

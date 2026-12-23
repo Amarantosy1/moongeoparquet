@@ -9,7 +9,7 @@ priv struct CompactWriter {
 
 ///|
 fn CompactWriter::new() -> CompactWriter {
-  { buf: @buffer.new(), last_field_stack: [], last_field: 0, }
+  { buf: @buffer.Buffer(), last_field_stack: [], last_field: 0, }
 }
 
 ///|
@@ -111,7 +111,7 @@ fn CompactWriter::write_list_header(
 
 ///|
 fn wrap_as_parquet_file(body_size : Int32, footer_bytes : Bytes) -> Bytes {
-  let out = @buffer.new(size_hint=body_size + footer_bytes.length() + 12)
+  let out = @buffer.Buffer(capacity=body_size + footer_bytes.length() + 12)
   out.write_bytesview(@utf8.encode("PAR1")[:])
   for i = 0; i < body_size; i = i + 1 {
     out.write_byte(b'\x00')
