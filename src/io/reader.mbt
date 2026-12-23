@@ -27,8 +27,8 @@ pub(all) struct RangeResponse {
 /// Runtime-agnostic random-access byte-range reader implemented by thin Native,
 /// JS, or Browser Wasm-GC adapters.
 pub(open) trait ByteRangeReader {
-  total_size(Self) -> Int64?
-  read_range(Self, @range.ByteSpan) -> RangeResponse raise IoError
+  fn total_size(Self) -> Int64?
+  fn read_range(Self, @range.ByteSpan) -> RangeResponse raise IoError
 }
 
 ///|
@@ -69,19 +69,19 @@ pub struct MemoryRangeReader {
 ///|
 pub fn MemoryRangeReader::new(
   data : Bytes,
-  etag? : String? = Some("\"v1\""),
-  fault? : MockFaultMode = NormalHttp206,
+  etag~ : String? = Some("\"v1\""),
+  fault~ : MockFaultMode = NormalHttp206,
 ) -> MemoryRangeReader {
   { data, initial_etag: etag, fault, request_seq: 0, }
 }
 
 ///|
-pub impl ByteRangeReader for MemoryRangeReader with total_size(self) {
+pub impl ByteRangeReader for MemoryRangeReader with fn total_size(self) {
   Some(self.data.length().to_int64())
 }
 
 ///|
-pub impl ByteRangeReader for MemoryRangeReader with read_range(self, span) {
+pub impl ByteRangeReader for MemoryRangeReader with fn read_range(self, span) {
   let total = self.data.length().to_int64()
   if span.start < 0L || span.end <= span.start || span.end > total {
     raise OutOfBounds(span.start, span.end, total)
@@ -158,7 +158,7 @@ pub struct AuditedRangeReader[R] {
 ///|
 pub fn[R : ByteRangeReader] AuditedRangeReader::new(
   inner : R,
-  max_total_bytes? : Int64? = None,
+  max_total_bytes~ : Int64? = None,
 ) -> AuditedRangeReader[R] {
   let size = inner.total_size()
   {

@@ -310,42 +310,35 @@ pub fn evaluate_row_group_pruning(
       match rg_box.intersects_2d_checked(query) {
         None =>
           Kept(
-            "CRS mismatch between query and Parquet 2.0 geospatial statistics",
-            source,
+            "CRS mismatch between query and Parquet 2.0 geospatial statistics", source,
             true,
           )
         Some(true) =>
           Kept(
-            "intersects Parquet 2.0 native GeospatialStatistics bbox",
-            source,
-            false,
+            "intersects Parquet 2.0 native GeospatialStatistics bbox", source, false,
           )
         Some(false) =>
           Pruned(
-            "disjoint from Parquet 2.0 native GeospatialStatistics bbox",
-            source,
+            "disjoint from Parquet 2.0 native GeospatialStatistics bbox", source,
           )
       }
     GeoParquet11CoveringBBox(rg_box, antimeridian_unsafe) => {
       if antimeridian_unsafe || rg_box.crosses_antimeridian() {
         return Kept(
           "GeoParquet 1.1 covering.bbox pruning is unsound across the antimeridian",
-          source,
-          true,
+          source, true,
         )
       }
       if query.crosses_antimeridian() {
         return Kept(
           "query crosses antimeridian; conservatively keeping GeoParquet 1.1 covering.bbox row group",
-          source,
-          true,
+          source, true,
         )
       }
       match rg_box.intersects_2d_checked(query) {
         None =>
           Kept(
-            "CRS mismatch between query and GeoParquet 1.1 covering.bbox",
-            source,
+            "CRS mismatch between query and GeoParquet 1.1 covering.bbox", source,
             true,
           )
         Some(true) =>

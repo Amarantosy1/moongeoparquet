@@ -94,7 +94,9 @@ pub(all) struct ParquetFooter {
 }
 
 ///|
-fn parse_geometry_type(reader : CompactReader) -> GeoLogicalType raise FooterError {
+fn parse_geometry_type(
+  reader : CompactReader,
+) -> GeoLogicalType raise FooterError {
   reader.enter_struct()
   let mut crs : String? = None
   while true {
@@ -137,7 +139,9 @@ fn parse_geography_type(
 }
 
 ///|
-fn parse_logical_type(reader : CompactReader) -> GeoLogicalType? raise FooterError {
+fn parse_logical_type(
+  reader : CompactReader,
+) -> GeoLogicalType? raise FooterError {
   reader.enter_struct()
   let mut geo : GeoLogicalType? = None
   while true {
@@ -472,8 +476,8 @@ fn verify_par1_magic(buf : Bytes, offset : Int32) -> Unit raise FooterError {
 /// bytes without re-transferring the tail. Returns `(ParquetFooter, footer_len)`.
 pub fn[R : @io.ByteRangeReader] read_footer_via_reader(
   audited : @io.AuditedRangeReader[R],
-  tail_hint_bytes? : Int64 = 65536L,
-  max_footer_bytes? : Int64 = 16777216L,
+  tail_hint_bytes~ : Int64 = 65536L,
+  max_footer_bytes~ : Int64 = 16777216L,
 ) -> (ParquetFooter, Int64) raise FooterError {
   let file_size = match audited.total_size() {
     Some(sz) => sz

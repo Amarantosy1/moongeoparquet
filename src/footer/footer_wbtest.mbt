@@ -275,7 +275,10 @@ test "tail-only remote probe decodes GeoParquet 2.0 native GeospatialStatistics 
   let (footer, flen) = read_footer_via_reader(audited, tail_hint_bytes=4096L)
   assert_eq(flen, footer_bytes.length().to_int64())
   assert_eq(footer.row_groups.length(), 2)
-  assert_eq(footer.schema[1].geo_logical_type, Some(Geometry(Some("OGC:CRS84"))))
+  assert_eq(
+    footer.schema[1].geo_logical_type,
+    Some(Geometry(Some("OGC:CRS84"))),
+  )
 
   // Prove ONLY 1 range request of 4096 bytes was issued (out of >200 KB file!)
   let r = audited.receipt(1, 4096L, true)

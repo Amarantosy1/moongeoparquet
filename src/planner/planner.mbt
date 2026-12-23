@@ -50,10 +50,7 @@ pub(all) struct FetchedSpan {
 }
 
 ///|
-fn is_column_projected(
-  path : Array[String],
-  projected : Array[String],
-) -> Bool {
+fn is_column_projected(path : Array[String], projected : Array[String]) -> Bool {
   if path.length() == 0 {
     return false
   }
@@ -230,9 +227,13 @@ pub fn QueryPlan::to_json_string(self : QueryPlan) -> String {
     self.conservative_kept_row_groups.to_double(),
   )
   root["planner_algorithm"] = Json::string(self.byte_plan.planner_algorithm)
-  root["required_bytes"] = Json::number(self.byte_plan.required_bytes.to_double())
+  root["required_bytes"] = Json::number(
+    self.byte_plan.required_bytes.to_double(),
+  )
   root["planned_bytes"] = Json::number(self.byte_plan.planned_bytes.to_double())
-  root["overread_bytes"] = Json::number(self.byte_plan.overread_bytes.to_double())
+  root["overread_bytes"] = Json::number(
+    self.byte_plan.overread_bytes.to_double(),
+  )
   root["estimated_time_ms"] = Json::number(self.byte_plan.estimated_time_ms)
   let rgs : Array[Json] = []
   for i = 0; i < self.row_groups.length(); i = i + 1 {

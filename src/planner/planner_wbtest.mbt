@@ -87,7 +87,9 @@ fn make_sample_footer() -> @footer.ParquetFooter {
         physical_type: Some(6),
         repetition_type: Some(1),
         num_children: None,
-        geo_logical_type: Some(@footer.GeoLogicalType::Geometry(Some("OGC:CRS84"))),
+        geo_logical_type: Some(
+          @footer.GeoLogicalType::Geometry(Some("OGC:CRS84")),
+        ),
       },
     ],
     num_rows: 200L,

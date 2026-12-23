@@ -53,8 +53,7 @@ test "Parquet 2.0 antimeridian pruning works while GeoParquet 1.1 covering stays
   let fiji = BBox::new_2d(177.0, -18.5, 179.0, -16.0)
 
   // Parquet 2.0 native GeospatialStatistics safely prunes disjoint London query
-  match
-    evaluate_row_group_pruning(Parquet20GeospatialStats(pacific), london) {
+  match evaluate_row_group_pruning(Parquet20GeospatialStats(pacific), london) {
     Pruned(_, _) => ()
     _ => assert_eq(true, false)
   }
@@ -66,10 +65,7 @@ test "Parquet 2.0 antimeridian pruning works while GeoParquet 1.1 covering stays
   // GeoParquet 1.1 covering.bbox conservatively retains antimeridian-flagged row group
   let safe_box = BBox::new_2d(-179.0, -20.0, 179.0, 20.0)
   match
-    evaluate_row_group_pruning(
-      GeoParquet11CoveringBBox(safe_box, true),
-      london,
-    ) {
+    evaluate_row_group_pruning(GeoParquet11CoveringBBox(safe_box, true), london) {
     Kept(_, _, true) => ()
     _ => assert_eq(true, false)
   }

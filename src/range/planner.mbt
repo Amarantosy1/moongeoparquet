@@ -63,7 +63,7 @@ pub(all) struct BytePlan {
 ///|
 /// Preset profile for typical WAN / Cloud S3 access (50 ms RTT, 20 MB/s, 4 MiB max span).
 pub fn IoBudgetConfig::wan_default(
-  max_total_bytes? : Int64? = None,
+  max_total_bytes~ : Int64? = None,
 ) -> IoBudgetConfig {
   {
     rtt_ms: 50.0,
@@ -374,9 +374,7 @@ fn solve_dp_exact(
       required_bytes
     }
     raise BudgetUnsatisfiable(
-      needed,
-      budget_val,
-      "no feasible byte-range plan satisfies max_total_bytes, max_range_bytes, and max_requests",
+      needed, budget_val, "no feasible byte-range plan satisfies max_total_bytes, max_range_bytes, and max_requests",
     )
   }
 
@@ -516,9 +514,7 @@ fn solve_greedy_budget(
       None => 0L
     }
     raise BudgetUnsatisfiable(
-      required_bytes,
-      cap,
-      "unable to meet max_requests within max_total_bytes and max_range_bytes",
+      required_bytes, cap, "unable to meet max_requests within max_total_bytes and max_range_bytes",
     )
   }
 
@@ -557,9 +553,7 @@ pub fn plan_budgeted_ranges(
     Some(cap) =>
       if required_bytes > cap {
         raise BudgetUnsatisfiable(
-          required_bytes,
-          cap,
-          "required bytes exceed max_total_bytes even with zero padding",
+          required_bytes, cap, "required bytes exceed max_total_bytes even with zero padding",
         )
       }
     None => ()

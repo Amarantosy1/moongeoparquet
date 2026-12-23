@@ -192,7 +192,9 @@ fn parse_covering_bbox(
 ///|
 /// Parse a real GeoParquet `geo` key-value footer metadata JSON string into
 /// `GeoParquetMetadata`.
-pub fn parse_geo_json(raw : String) -> GeoParquetMetadata raise GeoMetadataError {
+pub fn parse_geo_json(
+  raw : String,
+) -> GeoParquetMetadata raise GeoMetadataError {
   let parsed = @json.parse(raw) catch {
     err => raise InvalidJson(err.to_string())
   }
@@ -241,9 +243,9 @@ pub fn parse_geo_json(raw : String) -> GeoParquetMetadata raise GeoMetadataError
             let col_bbox : @bbox.BBox? = match col_obj.get("bbox") {
               Some(v) => {
                 let coords = parse_double_array(v, "bbox") catch { _ => [] }
-                let parsed_box : @bbox.BBox? = try {
-                  Some(@bbox.BBox::from_array_in_crs(crs, coords))
-                } catch {
+                let parsed_box : @bbox.BBox? = Some(
+                  @bbox.BBox::from_array_in_crs(crs, coords),
+                ) catch {
                   _ => None
                 }
                 parsed_box

@@ -109,7 +109,10 @@ fn CompactReader::read_binary(self : CompactReader) -> Bytes raise FooterError {
   let len = self.read_varint_i32()
   if len < 0 || self.pos + len > self.buf.length() {
     raise ThriftError(
-      "binary length " + len.to_string() + " out of bounds at " + self.pos.to_string(),
+      "binary length " +
+      len.to_string() +
+      " out of bounds at " +
+      self.pos.to_string(),
     )
   }
   let out = self.buf[self.pos:self.pos + len].to_owned()
@@ -238,7 +241,9 @@ fn CompactReader::skip_value(
       self.leave_struct()
     }
     other =>
-      raise ThriftError("unsupported Thrift Compact type id: " + other.to_string())
+      raise ThriftError(
+        "unsupported Thrift Compact type id: " + other.to_string(),
+      )
   }
 }
 
@@ -266,10 +271,7 @@ fn read_i64_le(buf : Bytes, pos : Int32) -> Int64 raise FooterError {
 }
 
 ///|
-fn decode_stat_number(
-  physical_type : Int32,
-  raw : Bytes,
-) -> Double? {
+fn decode_stat_number(physical_type : Int32, raw : Bytes) -> Double? {
   // Parquet Type: 4 = FLOAT (4B), 5 = DOUBLE (8B)
   if physical_type == 4 && raw.length() == 4 {
     let bits = (read_i32_le(raw, 0) catch { _ => return None }).reinterpret_as_uint()
